@@ -134,7 +134,7 @@ function layout() {
 const spine = (x, y, a, len) => [-.5, -.25, 0, .25, .5].map(t => [x + Math.cos(a) * len * t, y + Math.sin(a) * len * t]);
 
 function fits(room, x, y, a, len, self, gap = GAPS.at(-1)) {
-  const pad = 20 / scale, ui = [$('count'), $('full'), nav].map(e => e.getBoundingClientRect());
+  const pad = 20 / scale, ui = [hudTop, nav].map(e => e.getBoundingClientRect());
   const pts = spine(x, y, a, len);
   for (const [px, py] of pts) {
     const [sx, sy] = toScreen(px, py);
@@ -304,6 +304,10 @@ const PILE_SVG = '<svg viewBox="0 0 100 80" aria-hidden="true"><g stroke="#2e292
 const PEEPHOLE_SVG = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><clipPath id="ph-lens"><circle cx="500" cy="500" r="415"/></clipPath><radialGradient id="ph-bulb" cx="50%" cy="22%" r="55%"><stop offset="0%" stop-color="#ffe7a8" stop-opacity=".85"/><stop offset="45%" stop-color="#a89872" stop-opacity=".22"/><stop offset="100%" stop-color="#141815" stop-opacity=".75"/></radialGradient><radialGradient id="ph-vig" cx="50%" cy="50%" r="50%"><stop offset="68%" stop-color="#000" stop-opacity="0"/><stop offset="92%" stop-color="#000" stop-opacity=".68"/><stop offset="100%" stop-color="#000" stop-opacity=".96"/></radialGradient></defs><rect width="1000" height="1000" fill="#090909"/><g clip-path="url(#ph-lens)"><rect x="60" y="60" width="880" height="880" fill="#b7b29c"/><path d="M60 490 Q500 455 940 490 L940 940 L60 940 Z" fill="#4f6c56"/><path d="M120 495 Q165 535 140 610 L175 625 Q195 555 215 505 Z" fill="#9a9580" opacity=".55"/><path d="M760 492 Q805 550 785 645 L830 650 Q845 565 820 495 Z" fill="#8b8875" opacity=".48"/><path d="M240 210 L265 260 L248 310 M725 180 L705 245 L730 285 M490 120 L510 190" stroke="#7d7a69" stroke-width="4" fill="none" opacity=".6"/><rect x="135" y="290" width="165" height="390" rx="4" fill="#5e4332" stroke="#3c2a1e" stroke-width="8"/><text x="218" y="395" text-anchor="middle" font-family="monospace" font-weight="700" font-size="38" fill="#d8c8a2">47</text><path d="M720 680 L940 560 L940 940 L720 940 Z" fill="#6b6d68"/><path d="M730 680 L930 570 M760 663 L760 880 M820 630 L820 860 M880 597 L880 840" stroke="#2d3330" stroke-width="10"/><rect x="478" y="135" width="44" height="22" rx="4" fill="#3a3a35"/><circle cx="500" cy="175" r="24" fill="#fff1c4"/><g id="cop-right" transform="translate(565,335)"><ellipse cx="95" cy="90" rx="54" ry="62" fill="#d9b498"/><path d="M36 62 Q95 22 154 62 L148 84 Q95 66 42 84 Z" fill="#1b2638"/><ellipse cx="95" cy="48" rx="64" ry="22" fill="#23334d"/><rect x="86" y="42" width="18" height="22" rx="4" fill="#d4af37"/><path d="M35 162 Q95 135 155 162 L195 390 L0 390 Z" fill="#1e2a3d"/><path d="M84 152 L95 255 L106 152 Z" fill="#111824"/><rect x="35" y="162" width="38" height="16" rx="3" fill="#2f4363" stroke="#d4af37" stroke-width="2"/><rect x="117" y="162" width="38" height="16" rx="3" fill="#2f4363" stroke="#d4af37" stroke-width="2"/><ellipse cx="75" cy="86" rx="6" ry="5" fill="#1f1b18"/><ellipse cx="115" cy="86" rx="6" ry="5" fill="#1f1b18"/><path d="M80 118 Q95 112 110 118" stroke="#6b4a3a" stroke-width="4" fill="none"/></g><g id="cop-left" transform="translate(310,305)"><ellipse cx="115" cy="105" rx="64" ry="74" fill="#e1bc9f"/><path d="M44 70 Q115 20 186 70 L178 96 Q115 74 52 96 Z" fill="#182233"/><ellipse cx="115" cy="54" rx="78" ry="27" fill="#22324c"/><rect x="104" y="46" width="22" height="26" rx="5" fill="#e0bc44"/><path d="M40 190 Q115 158 190 190 L240 480 L-10 480 Z" fill="#1b2638"/><path d="M100 176 L115 300 L130 176 Z" fill="#0f1520"/><rect x="42" y="190" width="46" height="18" rx="3" fill="#2c3f5e" stroke="#e0bc44" stroke-width="2.5"/><rect x="142" y="190" width="46" height="18" rx="3" fill="#2c3f5e" stroke="#e0bc44" stroke-width="2.5"/><rect x="146" y="255" width="42" height="26" rx="4" fill="#b8c4d4" opacity=".8"/><ellipse cx="90" cy="100" rx="7" ry="6" fill="#1c1815"/><ellipse cx="140" cy="100" rx="7" ry="6" fill="#1c1815"/><path d="M96 138 Q115 130 134 138" stroke="#75503e" stroke-width="5" fill="none"/></g><rect x="60" y="60" width="880" height="880" fill="url(#ph-bulb)"/><rect x="60" y="60" width="880" height="880" fill="url(#ph-vig)"/></g><circle cx="500" cy="500" r="415" fill="none" stroke="#222" stroke-width="26"/><circle cx="500" cy="500" r="402" fill="none" stroke="#444" stroke-width="4"/></svg>';
 const FELLINI_SVG = '<svg viewBox="0 0 220 240" aria-hidden="true"><g><ellipse cx="110" cy="222" rx="82" ry="38" fill="#1a1a1d"/><path d="M52 178 Q110 198 168 178 L156 238 L64 238 Z" fill="#c8372d"/><path d="M72 184 L82 238 M142 184 L132 238" stroke="#f2e6cf" stroke-width="6"/><ellipse cx="110" cy="126" rx="54" ry="60" fill="#e8c3a2" stroke="#2b1e16" stroke-width="3"/><path d="M56 112 Q48 124 58 138 M164 112 Q172 124 162 138" fill="#e8c3a2" stroke="#2b1e16" stroke-width="3"/><path d="M58 96 Q54 118 66 124 M162 96 Q166 118 154 124" fill="#d8d4ce" stroke="#6d6962" stroke-width="4" stroke-linecap="round"/><ellipse cx="110" cy="70" rx="92" ry="18" fill="#17171a"/><path d="M56 68 Q62 16 110 16 Q158 16 164 68 Z" fill="#1f1f24"/><path d="M58 60 Q110 68 162 60" stroke="#4a4845" stroke-width="5" fill="none"/><path d="M74 106 Q86 96 98 106 M122 106 Q134 96 146 106" stroke="#2b1e16" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M106 108 Q110 132 104 138 Q114 142 118 134" stroke="#b98b68" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M76 144 Q110 184 144 144 Q110 156 76 144 Z" fill="#6e1f1c" stroke="#2b1e16" stroke-width="3"/><path d="M84 148 Q110 158 136 148 L132 156 Q110 163 88 156 Z" fill="#fff"/></g></svg>';
 const GUANO_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M48 16C62 14 70 28 64 38C78 40 86 52 78 64C72 74 58 70 54 80C46 88 30 82 28 70C16 68 12 52 22 44C18 32 32 18 48 16Z" fill="#f3f1ea" stroke="#4a473f" stroke-width="3.5" stroke-linejoin="round"/><ellipse cx="46" cy="52" rx="16" ry="12" fill="#6f745c"/><circle cx="78" cy="24" r="6" fill="#f3f1ea" stroke="#4a473f" stroke-width="2.5"/><circle cx="20" cy="80" r="5" fill="#f3f1ea" stroke="#4a473f" stroke-width="2.5"/></svg>';
+const DOOR_LOCK_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="11" height="10" rx="2"/><path d="M6.5 10V7a3 3 0 0 1 6 0v3"/><circle cx="9.5" cy="14.5" r="1.1" fill="currentColor" stroke="none"/><path d="M9.5 15.6v1.9"/><circle cx="19" cy="9" r="2.2"/><path d="M19 11.2V19M19 15.5h2M19 18h1.8"/></svg>';
+const DOOR_OPEN_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="11" height="10" rx="2"/><path d="M6.5 10V7a3 3 0 0 1 5.6-1.4"/><circle cx="9.5" cy="14.5" r="1.1" fill="currentColor" stroke="none"/><path d="M9.5 15.6v1.9"/><circle cx="19" cy="9" r="2.2"/><path d="M19 11.2V19M19 15.5h2M19 18h1.8"/></svg>';
+const WIN_SHUT_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="1.8"/><path d="M12 3.5v17M3.5 11h17M9.5 14v1.5M14.5 14v1.5"/></svg>';
+const WIN_OPEN_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5h17v17h-17z"/><path d="M3.5 3.5l5 2.4v12.2l-5 2.4M20.5 3.5l-5 2.4v12.2l5 2.4"/></svg>';
 
 const cStyle = document.createElement('style');
 cStyle.textContent = `
@@ -317,12 +321,17 @@ cStyle.textContent = `
 .pigeon{position:fixed;z-index:68;transform:translate(-50%,-50%);padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 6px 10px rgba(0,0,0,.38))}
 .pigeon.hit{filter:drop-shadow(0 0 14px rgba(255,220,90,.98))}
 .pigeon img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#pigeon-flash{position:fixed;left:50%;top:50%;z-index:82;width:min(58vw,250px);height:min(58vw,250px);border-radius:50%;overflow:hidden;border:3px solid var(--ink,#2e2923);background:#f6f0e3;box-shadow:0 14px 36px rgba(0,0,0,.45);pointer-events:none;transform:translate(-50%,-50%) scale(.72);opacity:0;animation:pg-head .36s cubic-bezier(.16,1,.3,1) forwards}
+#pigeon-flash img{display:block;width:100%;height:100%;object-fit:cover;object-position:52% 22%;transform:scale(2.15)}
+@keyframes pg-head{0%{opacity:0;transform:translate(-50%,-50%) scale(.68)}28%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}75%{opacity:1;transform:translate(-50%,-50%) scale(1.14)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.24)}}
 #smoke-veil{position:fixed;inset:0;z-index:48;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(195,190,176,.85),rgba(148,142,128,.96));opacity:0;backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);transition:opacity .35s linear,backdrop-filter .35s linear}
-.air-btn{position:fixed;top:50%;transform:translateY(-50%);z-index:58;padding:10px 12px;border:1.5px solid #2e2923;border-radius:14px;background:rgba(246,240,227,.92);color:#2e2923;font:600 13px/1.15 Onest,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18);touch-action:manipulation;transition:background .15s,color .15s}
-.air-btn.open{background:#2e2923;color:#f6f0e3}
+#full{display:none!important}
+#hud-top{position:fixed;left:50%;top:calc(var(--top) + 14px);transform:translateX(-50%);z-index:58;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 16px)}
+#hud-top #count{position:static;left:auto;top:auto}
+.air-btn{position:static;display:grid;place-items:center;width:44px;height:44px;flex:none;color:var(--ink,#2e2923);cursor:pointer;touch-action:manipulation;transition:background .15s,color .15s}
+.air-btn:hover{color:var(--accent)}
+.air-btn.open{background:var(--ink,#2e2923);color:var(--paper,#f6f0e3)}
 .air-btn[hidden]{display:none}
-#btn-door{left:10px}
-#btn-win{right:10px}
 .find-tag{position:fixed;z-index:65;transform:translate(-50%,0);max-width:calc(100vw - 24px);padding:4px 10px;border-radius:999px;background:rgba(46,41,35,.9);color:#f6f0e3;font:600 13px/1.25 Onest,system-ui,sans-serif;text-align:center;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.25);transition:opacity .2s ease-out}
 .find-pop{position:fixed;z-index:75;transform:translate(-50%,-50%);max-width:calc(100vw - 24px);padding:6px 14px;border-radius:999px;font:600 15px/1.2 Onest,system-ui,sans-serif;color:#fff;text-align:center;pointer-events:none;animation:find-up 1.5s ease-out forwards}
 .find-pop.plus{background:#2d6a4f}
@@ -340,7 +349,7 @@ cStyle.textContent = `
 @keyframes cr-glint{0%,55%,100%{transform:scale(0) rotate(0);opacity:0}72%{transform:scale(1.5) rotate(45deg);opacity:1}}
 @keyframes cr-take{to{transform:translate(-50%,-50%) scale(1.8);opacity:0}}
 #rooms.locked{opacity:.35;pointer-events:none}
-#crystal-timer{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:60;padding:6px 16px;border-radius:999px;background:#2e2923;color:#f6f0e3;font:600 18px/1.2 Onest,system-ui,sans-serif;pointer-events:none}
+#crystal-timer{position:fixed;top:calc(var(--top) + 66px);left:50%;transform:translateX(-50%);z-index:60;padding:6px 16px;border-radius:999px;background:#2e2923;color:#f6f0e3;font:600 18px/1.2 Onest,system-ui,sans-serif;pointer-events:none}
 #crystal-timer[hidden]{display:none}
 #peephole{position:absolute;inset:0;z-index:55;background:#090909;pointer-events:all;opacity:1;transition:opacity .35s ease-out}
 #peephole.gone{opacity:0;pointer-events:none}
@@ -369,10 +378,14 @@ document.body.append(cTimer);
 const smokeVeil = document.createElement('div');
 smokeVeil.id = 'smoke-veil';
 document.body.append(smokeVeil);
+const hudTop = document.createElement('div');
+hudTop.id = 'hud-top';
 const btnDoor = document.createElement('button'), btnWin = document.createElement('button');
-btnDoor.id = 'btn-door'; btnDoor.type = 'button'; btnDoor.className = 'air-btn';
-btnWin.id = 'btn-win'; btnWin.type = 'button'; btnWin.className = 'air-btn';
-document.body.append(btnDoor, btnWin);
+btnDoor.id = 'btn-door'; btnDoor.type = 'button'; btnDoor.className = 'panel air-btn';
+btnWin.id = 'btn-win'; btnWin.type = 'button'; btnWin.className = 'panel air-btn';
+const countEl = $('count');
+countEl.replaceWith(hudTop);
+hudTop.append(btnDoor, countEl, btnWin);
 const showTimer = s => { cTimer.hidden = false; cTimer.textContent = s; };
 const locked = () => !!(finale || quest && quest.started || boost || peephole || findScene || toothQuest && toothQuest.started || packBoost || roach || pigeon); // пока идёт сбор, бонус, сцена, голубь или финал, из комнаты не уйти
 const syncLock = () => nav.classList.toggle('locked', locked());
@@ -390,10 +403,22 @@ function syncAirUI() {
   btnDoor.hidden = btnWin.hidden = !indoor;
   if (!indoor) return;
   const ru = I18N.lang === 'ru';
-  btnDoor.textContent = doorOpen ? (ru ? 'Закрыть дверь' : 'Close door') : (ru ? 'Открыть дверь' : 'Open door');
-  btnWin.textContent = winOpen ? (ru ? 'Закрыть окно' : 'Close window') : (ru ? 'Открыть окно' : 'Open window');
+  btnDoor.innerHTML = doorOpen ? DOOR_OPEN_SVG : DOOR_LOCK_SVG;
+  btnWin.innerHTML = winOpen ? WIN_OPEN_SVG : WIN_SHUT_SVG;
+  btnDoor.setAttribute('aria-label', doorOpen ? (ru ? 'Закрыть дверь' : 'Close door') : (ru ? 'Открыть дверь' : 'Open door'));
+  btnWin.setAttribute('aria-label', winOpen ? (ru ? 'Закрыть окно' : 'Close window') : (ru ? 'Открыть окно' : 'Open window'));
+  btnDoor.setAttribute('aria-pressed', doorOpen);
+  btnWin.setAttribute('aria-pressed', winOpen);
   btnDoor.classList.toggle('open', doorOpen);
   btnWin.classList.toggle('open', winOpen);
+}
+function flashPigeonHead() {
+  $('pigeon-flash')?.remove();
+  const box = document.createElement('div');
+  box.id = 'pigeon-flash';
+  box.innerHTML = '<img src="../assets/award-pigeon.webp" alt="">';
+  document.body.append(box);
+  setTimeout(() => box.remove(), 380);
 }
 function addGuano(room) {
   if (guanoList.length >= GUANO_MAX) return;
@@ -449,6 +474,7 @@ function spawnPigeon() {
     if (!pigeon) return;
     p.hits++;
     rustle();
+    flashPigeonHead();
     el.classList.add('hit');
     setTimeout(() => el.classList.remove('hit'), 150);
     if (p.hits >= PIGEON_HITS) {
