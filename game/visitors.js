@@ -3,9 +3,10 @@
 (() => {
   const INDOOR = ['living', 'kitchen', 'bath', 'bedroom'];
   const VISITS = ['prints', 'summons', 'junk']; // дальше будут добавляться ещё (всего 10)
-  const PRINTS_PER_ROOM = 5, SYRINGES = 3, BOTTLES = 3, SUMMONS_COST = 5000, SUMMONS_MIN = 5000;
+  const PRINTS_PER_ROOM = 5, SYRINGES = 3, BOTTLES = 3, SUMMONS_COST = 5000, SUMMONS_RESERVE = 1000;
   const VISIT_MIN = 2000, VISIT_MAX = 5000;
-  const eligible = id => id !== 'summons' || bestCount >= SUMMONS_MIN; // повестка — только после преодоления 5000
+  // повестка приходит, только когда после неё останется запас: на счёте не меньше 5000 + 1000
+  const eligible = id => id !== 'summons' || count >= SUMMONS_COST + SUMMONS_RESERVE;
 
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -18,6 +19,30 @@
   const printsLeft = {};
   let junkItems = [], junkRoom = null;
   const savePending = () => write('visitors-pending', { prints: Object.keys(printsLeft), junk: junkItems.length ? junkRoom : null });
+
+  // Находки с минусом выпадают позже: к их моменту на счёте запас не меньше двойной суммы минуса
+  // плюс всё, что уже могли снять предыдущие минусовые находки, плюс 100.
+  function spaceFinds() {
+    if (typeof findsPlan === 'undefined' || typeof findsGot === 'undefined' || typeof FINDS === 'undefined') return;
+    const got = f => findsGot.some(g => g === f[1] || (Array.isArray(g) && g.includes(f[1])));
+    const delta = f => { const l = FINDS[f[0]] || []; const x = l.find(y => y[0] === f[1]); return x ? x[1] : 0; };
+    const used = new Set([...AWARDS.map(a => a[0]), ...RANKS.map(r => r[0])]);
+    const pend = findsPlan.filter(f => !got(f)).sort((a, b) => a[2] - b[2]);
+    let cum = 0, changed = false;
+    for (const f of pend) {
+      const d = delta(f);
+      if (d >= 0) continue;
+      const need = Math.ceil(cum + 2 * -d + 100);
+      if (f[2] < need) {
+        let at = need;
+        while (used.has(at) || findsPlan.some(g => g !== f && g[2] === at)) at += 3;
+        f[2] = at;
+        changed = true;
+      }
+      cum += -d;
+    }
+    if (changed && typeof saveFinds === 'function') saveFinds();
+  }
 
   const PRINT_SVG = '<svg viewBox="0 0 60 120" aria-hidden="true"><g fill="#3a2a20" fill-opacity=".72"><path d="M30 3C41 16 50 42 46 64C44 75 37 82 30 84C23 82 16 75 14 64C10 42 19 16 30 3Z"/><path d="M19 95h22c2 0 4 2 4 4v13c0 4-3 6-6 6H21c-3 0-6-2-6-6V99c0-2 2-4 4-4Z"/></g></svg>';
   const SYRINGE_SVG = '<svg viewBox="0 0 100 40" aria-hidden="true"><g stroke="#2e2923" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><rect x="26" y="12" width="44" height="16" rx="3" fill="#e8f1f4"/><rect x="40" y="16" width="20" height="8" fill="#d94a4a" stroke="none"/><path d="M70 20h18M88 12v16" fill="none"/><path d="M26 20H6" fill="none" stroke-width="2"/><path d="M26 15v10" fill="none"/></g></svg>';
@@ -72,7 +97,7 @@
     savePending();
   }
 
-  // 2. Повестка в военкомат в случайной комнате: лежит до тапа (даже после перезагрузки), тап — минус 5000 (счёт может уйти в минус).
+  // 2. Повестка в военкомат в случайной комнате: лежит до тапа (даже после перезагрузки), тап — минус 5000.
   function mountSummons(s) {
     const room = ROOMS[s.room], len = buttLength();
     const el = put(room, SUMMONS_SVG, len * .8, len, 7, ru() ? 'Повестка в военкомат' : 'Draft notice', s);
@@ -138,6 +163,8 @@
     clearTimeout(doorTimer);
     if (doorOpen) doorTimer = setTimeout(tryVisit, rnd(VISIT_MIN, VISIT_MAX));
   });
+
+  spaceFinds();
 
   setTimeout(() => {
     if (pending.prints && pending.prints.length) spawnPrints(pending.prints);
