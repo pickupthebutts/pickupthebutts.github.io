@@ -327,7 +327,8 @@ cStyle.textContent = `
 #smoke-veil{position:fixed;inset:0;z-index:48;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(195,190,176,.85),rgba(148,142,128,.96));opacity:0;backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);transition:opacity .35s linear,backdrop-filter .35s linear}
 #full{display:none!important}
 #hud-top{position:fixed;left:50%;top:calc(var(--top) + 14px);transform:translateX(-50%);z-index:58;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 16px)}
-#hud-top #count{position:static;left:auto;top:auto}
+#hud-top #count{position:static;left:auto;top:auto;white-space:nowrap;flex:none}
+@media(max-width:440px){#hud-top{gap:6px}#hud-top #count{padding:9px 10px;font-size:14px}#hud-top #count b{font-size:16px}}
 .air-btn{position:static;display:grid;place-items:center;width:44px;height:44px;flex:none;color:var(--ink,#2e2923);cursor:pointer;touch-action:manipulation;transition:background .15s,color .15s}
 .air-btn:hover{color:var(--accent)}
 .air-btn.open{background:var(--ink,#2e2923);color:var(--paper,#f6f0e3)}
