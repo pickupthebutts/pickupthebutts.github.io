@@ -487,20 +487,15 @@ function stepPigeon(ts) {
   }
   if (pigeon) requestAnimationFrame(stepPigeon);
 }
-function stopPigeon() {
-  if (pigeon) { pigeon.el.remove(); pigeon = null; }
-  pigeonAt = 0;
-  pigeonBanishUntil = 0;
-  syncLock();
-}
 btnWin.onclick = () => {
   if (!isIndoor()) return;
   winOpen = !winOpen;
   if (winOpen) {
-    pigeonAt = Date.now() + rnd(2000, 5000);
+    if (!pigeon) pigeonAt = Date.now() + rnd(2000, 5000);
     pigeonBanishUntil = 0;
   } else {
-    stopPigeon();
+    pigeonAt = 0;
+    pigeonBanishUntil = 0;
     if (smoke < 15) smoke = 0;
     saveSmoke();
     cTimer.hidden = true;
@@ -532,7 +527,7 @@ function tickSmokeAndPigeon(now) {
       if (winOpen) spawnPigeon();
     }
   }
-  if (winOpen && pigeon && !pigeon.waitUntil && now >= guanoNextAt) {
+  if (pigeon && !pigeon.waitUntil && now >= guanoNextAt) {
     addGuano(ROOMS[current]);
     guanoNextAt = now + GUANO_RATE;
   }
@@ -1119,7 +1114,7 @@ function add(room, force = false) {
   btn.style.setProperty('--f', Math.random() < .5 ? -1 : 1);
   const b = { type, len, el, btn, ...spot };
   const squash = () => {
-    if (guanoList.some(g => g.room === room)) return; // сначала нужно убрать голубиное гуано
+    if (pigeon || guanoList.some(g => g.room === room)) return; // пока голубь в квартире или есть гуано, окурки не собираются
     if (!room.butts.includes(b)) return;
     room.butts.splice(room.butts.indexOf(b), 1);
     btn.disabled = true;
