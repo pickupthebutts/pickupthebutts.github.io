@@ -99,7 +99,9 @@ const $ = id => document.getElementById(id);
 const view = $('view'), stage = $('stage'), nav = $('rooms');
 const rnd = (a, b) => a + Math.random() * (b - a);
 const CRYSTAL_AT = CRYSTAL_RANGES.map(([a, b]) => Math.floor(rnd(a, b + 1))); // счёт первых трёх появлений кристаллов
-let current, count = 0, scale = 1, turned = false, vw = 0, vh = 0, topY = 0, ox = 0, oy = 0, bag = [], due = 0;
+let current, count = 0, bestCount = 0, scale = 1, turned = false, vw = 0, vh = 0, topY = 0, ox = 0, oy = 0, bag = [], due = 0;
+try { bestCount = +localStorage.getItem('best-count') || 0; } catch {}
+const saveBest = n => { if (n > bestCount) { bestCount = n; try { localStorage.setItem('best-count', bestCount); } catch {} } };
 let quest, boost, peephole, toothQuest, packBoost, roach, warnPack, roomFind, findScene, finale; // бонусы, пачка, находка, сцены и финал 19 999
 let smoke = 0, winOpen = false, doorOpen = false, pigeon = null, pigeonAt = 0, pigeonBanishUntil = 0, guanoList = [], guanoNextAt = 0;
 try { smoke = Math.max(0, Math.min(SMOKE_FULL, +localStorage.getItem('smoke-lvl') || 0)); } catch {}
@@ -325,10 +327,16 @@ cStyle.textContent = `
 #pigeon-flash{position:fixed;left:50%;top:50%;z-index:82;width:min(66vw,290px);height:min(60vw,265px);pointer-events:none;filter:drop-shadow(0 12px 24px rgba(0,0,0,.42));transform:translate(-50%,-50%) scale(.72);opacity:0;animation:pg-head .36s cubic-bezier(.16,1,.3,1) forwards}
 #pigeon-flash svg{display:block;width:100%;height:100%}
 @keyframes pg-head{0%{opacity:0;transform:translate(-50%,-50%) scale(.68)}28%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}75%{opacity:1;transform:translate(-50%,-50%) scale(1.14)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.24)}}
-#smoke-veil{position:fixed;inset:0;z-index:48;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(195,190,176,.85),rgba(148,142,128,.96));opacity:0;backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);transition:opacity .35s linear,backdrop-filter .35s linear}
+#smoke-veil{position:fixed;inset:0;z-index:48;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .35s linear}
+#smoke-veil .sm-haze{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(176,172,162,.28),rgba(122,118,110,.62))}
+#smoke-veil .sm-plume{position:absolute;inset:-25%;background-repeat:no-repeat;filter:blur(26px);will-change:transform}
+#smoke-veil .sm-a{background-image:radial-gradient(36% 28% at 22% 28%,rgba(222,220,212,.82),transparent 72%),radial-gradient(42% 32% at 74% 36%,rgba(196,194,186,.78),transparent 70%),radial-gradient(38% 30% at 46% 74%,rgba(210,206,198,.8),transparent 72%),radial-gradient(30% 24% at 84% 78%,rgba(168,166,158,.72),transparent 68%);animation:sm-drift-a 16s ease-in-out infinite alternate}
+#smoke-veil .sm-b{background-image:radial-gradient(34% 26% at 62% 20%,rgba(232,228,220,.76),transparent 70%),radial-gradient(44% 34% at 28% 64%,rgba(184,182,174,.78),transparent 72%),radial-gradient(36% 28% at 78% 62%,rgba(214,210,202,.76),transparent 70%),radial-gradient(32% 26% at 18% 82%,rgba(160,158,150,.7),transparent 68%);animation:sm-drift-b 21s ease-in-out infinite alternate}
+@keyframes sm-drift-a{0%{transform:translate(-5%,-3%) scale(1.02) rotate(-1deg)}100%{transform:translate(6%,4%) scale(1.1) rotate(2deg)}}
+@keyframes sm-drift-b{0%{transform:translate(6%,3%) scale(1.08) rotate(2deg)}100%{transform:translate(-6%,-4%) scale(1.01) rotate(-2deg)}}
 #full{display:none!important}
 #hud-top{position:fixed;left:50%;top:calc(var(--top) + 14px);transform:translateX(-50%);z-index:58;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 16px)}
-#hud-top #count{position:static;left:auto;top:auto;white-space:nowrap;flex:none}
+#hud-top #count{position:static;left:auto;top:auto;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;white-space:nowrap;flex:none}
 @media(max-width:440px){#hud-top{gap:6px}#hud-top #count{padding:9px 10px;font-size:14px}#hud-top #count b{font-size:16px}}
 .air-btn{position:static;display:grid;place-items:center;width:44px;height:44px;flex:none;color:var(--ink,#2e2923);cursor:pointer;touch-action:manipulation;transition:background .15s,color .15s}
 .air-btn:hover{color:var(--accent)}
@@ -379,6 +387,7 @@ cTimer.id = 'crystal-timer'; cTimer.hidden = true;
 document.body.append(cTimer);
 const smokeVeil = document.createElement('div');
 smokeVeil.id = 'smoke-veil';
+smokeVeil.innerHTML = '<div class="sm-haze"></div><div class="sm-plume sm-a"></div><div class="sm-plume sm-b"></div>';
 document.body.append(smokeVeil);
 const hudTop = document.createElement('div');
 hudTop.id = 'hud-top';
@@ -396,9 +405,7 @@ const syncLock = () => nav.classList.toggle('locked', locked());
 const isIndoor = () => current && current !== 'asphalt';
 function renderSmoke() {
   const r = isIndoor() ? Math.min(1, smoke / SMOKE_FULL) : 0;
-  smokeVeil.style.opacity = (r * .94).toFixed(3);
-  const blur = (r * 14).toFixed(1);
-  smokeVeil.style.backdropFilter = smokeVeil.style.webkitBackdropFilter = `blur(${blur}px)`;
+  smokeVeil.style.opacity = (r * .95).toFixed(3);
 }
 function syncAirUI() {
   const indoor = isIndoor();
@@ -1198,8 +1205,11 @@ function preparePrize() { // картинки следующей награды 
   if (next) prizeImage.src = `../assets/award-${next[1]}.webp`;
 }
 function congratulate(prev = count - 1) {
-  const award = AWARDS.filter(a => a[0] > prev && a[0] <= count).at(-1);
-  const rank = RANKS.filter(r => r[0] > prev && r[0] <= count).at(-1);
+  const from = Math.max(prev, bestCount); // повторно награды после минусовых находок не выдаются
+  saveBest(count);
+  if (count <= from) return;
+  const award = AWARDS.filter(a => a[0] > from && a[0] <= count).at(-1);
+  const rank = RANKS.filter(r => r[0] > from && r[0] <= count).at(-1);
   if (!award && !rank) return;
   const text = document.createElement('div'), line = (tag, s) => { const e = document.createElement(tag); e.textContent = s; text.append(e); };
   if (award) { line('span', I18N.t('award') + ' ' + award[0]); line('b', award[2][I18N.lang]); }
@@ -1208,14 +1218,14 @@ function congratulate(prev = count - 1) {
     rankImage.src = `../assets/rank-${rank[1]}.webp`;
     if (award) { text.lastChild.className = 'with'; text.lastChild.prepend(rankImage); }
   }
-  if (!window.signedIn && prev < AWARDS[0][0] && count >= AWARDS[0][0]) line('span', I18N.t('keep'));
+  if (!window.signedIn && from < AWARDS[0][0] && count >= AWARDS[0][0]) line('span', I18N.t('keep'));
   const box = $('prize');
   if (award) prizeImage.src = `../assets/award-${award[1]}.webp`;
   box.replaceChildren(award ? prizeImage : rankImage, text);
   box.classList.add('on');
   clearTimeout(prizeTimer);
   prizeTimer = setTimeout(() => { box.classList.remove('on'); setTimeout(preparePrize, 1000); }, 6000);
-  if (prev < 19999 && count >= 19999) {
+  if (from < 19999 && count >= 19999) {
     let seen = false;
     try { seen = !!localStorage.getItem('finale-19999'); } catch {}
     if (!seen) runFinale();
@@ -1385,7 +1395,7 @@ function choose(id) {
 }
 
 I18N.onChange(translate);
-document.addEventListener('score', e => { setCount(e.detail); }); // после входа — общий счёт игрока
+document.addEventListener('score', e => { setCount(e.detail); saveBest(e.detail); }); // после входа — общий счёт игрока
 layout();
 preparePrize();
 choose('living');
