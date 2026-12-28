@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Правила — Собери окурки</title>
+<meta name="description" content="Правила и все особенности браузерной игры «Собери окурки».">
+<link rel="icon" href="../assets/a3.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../common.css">
+<style>
+body{background:var(--paper,#f6f0e3);color:var(--ink,#2e2923);min-height:100dvh;overflow-y:auto}
+.rules-wrap{max-width:920px;margin:0 auto;padding:calc(var(--top,56px) + 28px) 18px 64px}
+.rules-hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:26px}
+.rules-hero h1{margin:0;font-size:clamp(26px,4.5vw,38px);line-height:1.12;letter-spacing:-.02em}
+.rules-hero p{margin:8px 0 0;max-width:560px;font-size:15px;line-height:1.5;opacity:.82}
+.play-cta{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:999px;background:var(--ink,#2e2923);color:var(--paper,#f6f0e3);font-weight:600;font-size:15px;text-decoration:none;transition:opacity .15s}
+.play-cta:hover{opacity:.86}
+.rules-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:680px){.rules-grid{grid-template-columns:1fr}}
+.rule-card{background:rgba(255,255,255,.55);border:1px solid rgba(46,41,35,.12);border-radius:16px;padding:18px 20px}
+.rule-card.wide{grid-column:1/-1;background:rgba(46,41,35,.06)}
+.rule-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.rule-ico{font-size:22px;line-height:1}
+.rule-card h2{margin:0;font-size:18px;line-height:1.25}
+.rule-card p{margin:0;font-size:14.5px;line-height:1.55;opacity:.9}
+.rules-foot{margin-top:28px;display:flex;justify-content:center}
+</style>
+</head>
+<body>
+<header id="top">
+  <span class="brand"><a href="../index.html" data-t="title">Собери окурки</a></span>
+  <a class="nav-link" href="../game/index.html" data-t="play" style="font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:999px">В игру</a>
+  <div id="lang" role="group" data-aria="lang">
+    <button type="button" data-lang="ru" lang="ru" aria-label="Русский">RU</button>
+    <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+  </div>
+  <button type="button" id="account" data-aria="account">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.6-6 7.5-6s6.900 2 7.500 6"/></svg>
+    <span data-t="account"></span>
+  </button>
+</header>
+<dialog id="cabinet" aria-labelledby="cab-h">
+  <h2 id="cab-h" data-t="account"></h2>
+  <p data-t="soon"></p>
+  <form method="dialog"><button data-t="close"></button></form>
+  <p class="mail"><span data-t="feedback"></span><a href="mailto:cigaretteburnsblack@gmail.com">cigaretteburnsblack@gmail.com</a></p>
+</dialog>
+<main class="rules-wrap">
+  <div class="rules-hero">
+    <div>
+      <h1 id="r-title">Правила игры</h1>
+      <p id="r-sub"></p>
+    </div>
+    <a class="play-cta" href="../game/index.html" data-t="play">В игру</a>
+  </div>
+  <section class="rules-grid" id="r-grid"></section>
+  <div class="rules-foot">
+    <a class="play-cta" href="../game/index.html" id="r-cta">Начать собирать</a>
+  </div>
+</main>
+<script src="../common.js"></script>
+<script type="module" src="../account.js"></script>
+<script>
+'use strict';
+const RULES = {
+  ru: {
+    pageTitle: 'Правила — Собери окурки',
+    title: 'Как устроена квартира',
+    sub: 'Медленная бесконечная игра с дымом, голубем, тараканом, находками и коллекцией пачек.',
+    cta: 'Начать собирать',
+    items: [
+      ['🚬', 'Основа игры', 'Тапай по окуркам на полу, чтобы сплющить их и убрать. В игре 5 локаций — Гостиная, Кухня, Ванная, Спальня и Асфальт — и 23 разных вида окурков. Окурки появляются сами, даже в закрытых комнатах, пока на полу не накопится 20 штук.'],
+      ['💨', 'Задымление, окно и дверь', 'В четырёх комнатах квартиры с каждым собранным окурком постепенно сгущается табачный дым (вплоть до 500 окурков). Чтобы проветрить, нажми иконку окна справа от счёта. Если одновременно открыть дверь слева — пойдёт сквозняк, и дым рассеется вдвое быстрее. На Асфальте — улица, там дым не копится.'],
+      ['🕊️', 'Голубь и гуано', 'Открытое окно — риск: через 2–5 секунд в квартиру может залететь голубь и начать носиться по экрану, оставляя после себя гуано. Пока голубь в квартире или пол не отмыт от гуано, окурки собирать нельзя. Закрытие окна уже залетевшего голубя не прогонит — нужно 3 раза точно попасть по нему, чтобы выгнать хотя бы на 3 секунды и успеть закрыть окно.'],
+      ['✦', 'Кристаллы и дверной глазок', 'Время от времени на полу появляются кристаллы. Успеешь собрать их все за 3 секунды — на комнату обрушится дождь из 50 окурков. С каждым пятым разом кристаллов становится больше (от 5 до 10 штук). А один раз за всю игру после успешного сбора раздастся звонок в дверь и на 3 секунды откроется вид в дверной глазок.'],
+      ['🦷', 'Выбитые зубы и пачки Winston', 'Иногда по комнате рассыпаются 8 выбитых зубов. Собери их за 3 секунды — и на пол начнут падать пачки сигарет по +20 окурков каждая. Ловить их нужно мгновенно: каждая пачка исчезает через секунду.'],
+      ['🪳', 'Поймай таракана', 'Каждые 125–150 окурков по полу 5 секунд носится шустрый таракан. Каждый точный тап по нему оставляет горку окурков (+10 к счёту).'],
+      ['🔎', 'Находки по локациям', 'В комнатах и на Асфальте попадаются неожиданные находки. Одни добавляют окурки, другие — отнимают (но уже полученные награды не сгорают и повторно не выдаются), а некоторые запускают короткие полноэкранные сцены.'],
+      ['📦', 'Коллекция пачек с предупреждениями', 'По ходу игры (от 50 до 19 980 окурков) на полу появляются 20 коллекционных пачек с предупреждениями — включая три особые («Святотатство», «Психиатрия» и «Пидор»). Тапни по пачке, и она улетит в личный кабинет, где любую карточку можно увеличить.'],
+      ['🏆', 'Ранги, награды и финал на 19 999', 'За крупные отметки открываются новые ранги и награды — если войти в аккаунт, весь прогресс и коллекции сохранятся в личном кабинете. А на отметке 19 999 окурков ждёт особый финал.', true],
+    ],
+  },
+  en: {
+    pageTitle: 'Rules — Pick Up the Butts',
+    title: 'How the apartment works',
+    sub: 'A slow endless game with smoke, a pigeon, a cockroach, random finds, and collectible packs.',
+    cta: 'Start picking up',
+    items: [
+      ['🚬', 'The basics', 'Tap cigarette butts on the floor to squash and clear them. There are 5 locations — Living room, Kitchen, Bathroom, Bedroom, and Asphalt — and 23 types of butts. New butts appear on their own, even in closed rooms, up to 20 per floor.'],
+      ['💨', 'Smoke, window & door', 'In the four indoor rooms, tobacco smoke gradually builds up with every butt you pick up (up to 500 butts). Tap the window icon to the right of the counter to air the room out. Open the door on the left too for a draft that clears smoke twice as fast. Asphalt is outdoors, so smoke never builds up there.'],
+      ['🕊️', 'The pigeon & guano', 'An open window is a gamble: 2–5 seconds later a pigeon can fly in and dart across the screen, dropping guano. While the pigeon is inside or guano is on the floor, you can’t pick up butts. Closing the window won’t remove a pigeon that’s already inside — hit it 3 times to chase it away for 3 seconds and close the window in time.'],
+      ['✦', 'Crystals & the peephole', 'Every so often crystals appear on the floor. Grab all of them within 3 seconds to trigger a shower of 50 butts. Every fifth batch adds one more crystal (from 5 up to 10). Once per game, a successful grab rings the doorbell and opens a 3-second view through the door peephole.'],
+      ['🦷', 'Knocked-out teeth & Winston packs', 'Sometimes 8 knocked-out teeth scatter across the room. Collect them within 3 seconds and cigarette packs worth +20 butts each will drop — grab them fast, because each pack vanishes after 1 second.'],
+      ['🪳', 'Catch the cockroach', 'Every 125–150 butts, a fast cockroach scurries around the room for 5 seconds. Every direct tap drops a pile of butts worth +10 to your score.'],
+      ['🔎', 'Location finds', 'Unexpected finds turn up in each room and on the Asphalt. Some add butts, others subtract them (already earned awards are never lost or re-triggered), and a few launch short full-screen scenes.'],
+      ['📦', 'Warning-pack collection', 'Between 50 and 19,980 butts, 20 collectible warning packs appear on the floor — including three special ones. Tap a pack to send it to your account, where any card can be enlarged with a tap.'],
+      ['🏆', 'Ranks, awards & the 19,999 finale', 'Big milestones unlock new ranks and awards; sign in to keep your progress and collections in your account. Reaching 19,999 butts triggers a special finale.', true],
+    ],
+  },
+};
+I18N.onChange(() => {
+  const d = RULES[I18N.lang] || RULES.ru;
+  document.title = d.pageTitle;
+  document.getElementById('r-title').textContent = d.title;
+  document.getElementById('r-sub').textContent = d.sub;
+  document.getElementById('r-cta').textContent = d.cta;
+  const grid = document.getElementById('r-grid');
+  grid.innerHTML = d.items.map(([ico, h, p, wide]) =>
+    `<article class="rule-card${wide ? ' wide' : ''}"><div class="rule-head"><span class="rule-ico" aria-hidden="true">${ico}</span><h2>${h}</h2></div><p>${p}</p></article>`
+  ).join('');
+});
+</script>
+</body>
+</html>
