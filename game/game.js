@@ -17,6 +17,8 @@ const CRYSTAL_RANGES = [[55, 65], [105, 115], [155, 165]], CRYSTAL_MIN_GAP = 250
 const TEETH = 8, TOOTH_TIME = 3000, PACK_TIME = 5000, PACK_DROP_COUNT = 10, PACK_TTL = 1000, PACK_VALUE = 20, TOOTH_MIN_GAP = 400, TOOTH_MAX_GAP = 650;
 // Поймай таракана: раз в 125–150 окурков бегает 5 секунд; каждый тап по нему бросает горку окурков (+10 к счёту).
 const ROACH_TIME = 5000, PILE_VALUE = 10, ROACH_MIN_GAP = 125, ROACH_MAX_GAP = 150;
+// Задымление, окно, дверь и голубь с гуано (в 4 комнатах квартиры; на Асфальте — улица).
+const SMOKE_FULL = 500, GUANO_MAX = 50, GUANO_RATE = 110, PIGEON_HITS = 3, PIGEON_BANISH_MS = 3000;
 // Находки по локациям (списки в awards.js → FINDS): расставлены в шахматном порядке на 200..19 750 окурков.
 const FIND_FIRST = 200, FIND_LAST = 19750, FIND_REQUEUE_GAP = 450;
 const HOLD = 420; // сколько сплющенный окурок лежит, прежде чем растаять
@@ -99,6 +101,9 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const CRYSTAL_AT = CRYSTAL_RANGES.map(([a, b]) => Math.floor(rnd(a, b + 1))); // счёт первых трёх появлений кристаллов
 let current, count = 0, scale = 1, turned = false, vw = 0, vh = 0, topY = 0, ox = 0, oy = 0, bag = [], due = 0;
 let quest, boost, peephole, toothQuest, packBoost, roach, warnPack, roomFind, findScene, finale; // бонусы, пачка, находка, сцены и финал 19 999
+let smoke = 0, winOpen = false, doorOpen = false, pigeon = null, pigeonAt = 0, pigeonBanishUntil = 0, guanoList = [], guanoNextAt = 0;
+try { smoke = Math.max(0, Math.min(SMOKE_FULL, +localStorage.getItem('smoke-lvl') || 0)); } catch {}
+const saveSmoke = () => { try { localStorage.setItem('smoke-lvl', Math.round(smoke)); } catch {} };
 
 for (const [id, r] of Object.entries(ROOMS)) {
   r.blocks = r.blocks.map(([a, b, c, d]) => [(a - (r.ox || 0)) / r.bw * W, (b - (r.oy || 0)) / r.bh * H, (c - (r.ox || 0)) / r.bw * W, (d - (r.oy || 0)) / r.bh * H]);
@@ -298,15 +303,26 @@ const ROACH_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#3b2
 const PILE_SVG = '<svg viewBox="0 0 100 80" aria-hidden="true"><g stroke="#2e2923" stroke-width="2.5" stroke-linejoin="round"><g transform="rotate(-18 50 42)"><rect x="14" y="34" width="44" height="12" rx="3" fill="#f5f0e6"/><rect x="58" y="34" width="24" height="12" rx="2" fill="#d99142"/></g><g transform="rotate(16 50 46)"><rect x="18" y="42" width="42" height="12" rx="3" fill="#eee8dc"/><rect x="60" y="42" width="22" height="12" rx="2" fill="#d28538"/></g><g transform="rotate(-5 50 30)"><rect x="20" y="24" width="40" height="12" rx="3" fill="#faf6ee"/><rect x="60" y="24" width="22" height="12" rx="2" fill="#e09a4b"/></g></g><circle cx="78" cy="62" r="15" fill="#2e2923"/><text x="78" y="67" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="13" fill="#f6f0e3">+10</text></svg>';
 const PEEPHOLE_SVG = '<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><clipPath id="ph-lens"><circle cx="500" cy="500" r="415"/></clipPath><radialGradient id="ph-bulb" cx="50%" cy="22%" r="55%"><stop offset="0%" stop-color="#ffe7a8" stop-opacity=".85"/><stop offset="45%" stop-color="#a89872" stop-opacity=".22"/><stop offset="100%" stop-color="#141815" stop-opacity=".75"/></radialGradient><radialGradient id="ph-vig" cx="50%" cy="50%" r="50%"><stop offset="68%" stop-color="#000" stop-opacity="0"/><stop offset="92%" stop-color="#000" stop-opacity=".68"/><stop offset="100%" stop-color="#000" stop-opacity=".96"/></radialGradient></defs><rect width="1000" height="1000" fill="#090909"/><g clip-path="url(#ph-lens)"><rect x="60" y="60" width="880" height="880" fill="#b7b29c"/><path d="M60 490 Q500 455 940 490 L940 940 L60 940 Z" fill="#4f6c56"/><path d="M120 495 Q165 535 140 610 L175 625 Q195 555 215 505 Z" fill="#9a9580" opacity=".55"/><path d="M760 492 Q805 550 785 645 L830 650 Q845 565 820 495 Z" fill="#8b8875" opacity=".48"/><path d="M240 210 L265 260 L248 310 M725 180 L705 245 L730 285 M490 120 L510 190" stroke="#7d7a69" stroke-width="4" fill="none" opacity=".6"/><rect x="135" y="290" width="165" height="390" rx="4" fill="#5e4332" stroke="#3c2a1e" stroke-width="8"/><text x="218" y="395" text-anchor="middle" font-family="monospace" font-weight="700" font-size="38" fill="#d8c8a2">47</text><path d="M720 680 L940 560 L940 940 L720 940 Z" fill="#6b6d68"/><path d="M730 680 L930 570 M760 663 L760 880 M820 630 L820 860 M880 597 L880 840" stroke="#2d3330" stroke-width="10"/><rect x="478" y="135" width="44" height="22" rx="4" fill="#3a3a35"/><circle cx="500" cy="175" r="24" fill="#fff1c4"/><g id="cop-right" transform="translate(565,335)"><ellipse cx="95" cy="90" rx="54" ry="62" fill="#d9b498"/><path d="M36 62 Q95 22 154 62 L148 84 Q95 66 42 84 Z" fill="#1b2638"/><ellipse cx="95" cy="48" rx="64" ry="22" fill="#23334d"/><rect x="86" y="42" width="18" height="22" rx="4" fill="#d4af37"/><path d="M35 162 Q95 135 155 162 L195 390 L0 390 Z" fill="#1e2a3d"/><path d="M84 152 L95 255 L106 152 Z" fill="#111824"/><rect x="35" y="162" width="38" height="16" rx="3" fill="#2f4363" stroke="#d4af37" stroke-width="2"/><rect x="117" y="162" width="38" height="16" rx="3" fill="#2f4363" stroke="#d4af37" stroke-width="2"/><ellipse cx="75" cy="86" rx="6" ry="5" fill="#1f1b18"/><ellipse cx="115" cy="86" rx="6" ry="5" fill="#1f1b18"/><path d="M80 118 Q95 112 110 118" stroke="#6b4a3a" stroke-width="4" fill="none"/></g><g id="cop-left" transform="translate(310,305)"><ellipse cx="115" cy="105" rx="64" ry="74" fill="#e1bc9f"/><path d="M44 70 Q115 20 186 70 L178 96 Q115 74 52 96 Z" fill="#182233"/><ellipse cx="115" cy="54" rx="78" ry="27" fill="#22324c"/><rect x="104" y="46" width="22" height="26" rx="5" fill="#e0bc44"/><path d="M40 190 Q115 158 190 190 L240 480 L-10 480 Z" fill="#1b2638"/><path d="M100 176 L115 300 L130 176 Z" fill="#0f1520"/><rect x="42" y="190" width="46" height="18" rx="3" fill="#2c3f5e" stroke="#e0bc44" stroke-width="2.5"/><rect x="142" y="190" width="46" height="18" rx="3" fill="#2c3f5e" stroke="#e0bc44" stroke-width="2.5"/><rect x="146" y="255" width="42" height="26" rx="4" fill="#b8c4d4" opacity=".8"/><ellipse cx="90" cy="100" rx="7" ry="6" fill="#1c1815"/><ellipse cx="140" cy="100" rx="7" ry="6" fill="#1c1815"/><path d="M96 138 Q115 130 134 138" stroke="#75503e" stroke-width="5" fill="none"/></g><rect x="60" y="60" width="880" height="880" fill="url(#ph-bulb)"/><rect x="60" y="60" width="880" height="880" fill="url(#ph-vig)"/></g><circle cx="500" cy="500" r="415" fill="none" stroke="#222" stroke-width="26"/><circle cx="500" cy="500" r="402" fill="none" stroke="#444" stroke-width="4"/></svg>';
 const FELLINI_SVG = '<svg viewBox="0 0 220 240" aria-hidden="true"><g><ellipse cx="110" cy="222" rx="82" ry="38" fill="#1a1a1d"/><path d="M52 178 Q110 198 168 178 L156 238 L64 238 Z" fill="#c8372d"/><path d="M72 184 L82 238 M142 184 L132 238" stroke="#f2e6cf" stroke-width="6"/><ellipse cx="110" cy="126" rx="54" ry="60" fill="#e8c3a2" stroke="#2b1e16" stroke-width="3"/><path d="M56 112 Q48 124 58 138 M164 112 Q172 124 162 138" fill="#e8c3a2" stroke="#2b1e16" stroke-width="3"/><path d="M58 96 Q54 118 66 124 M162 96 Q166 118 154 124" fill="#d8d4ce" stroke="#6d6962" stroke-width="4" stroke-linecap="round"/><ellipse cx="110" cy="70" rx="92" ry="18" fill="#17171a"/><path d="M56 68 Q62 16 110 16 Q158 16 164 68 Z" fill="#1f1f24"/><path d="M58 60 Q110 68 162 60" stroke="#4a4845" stroke-width="5" fill="none"/><path d="M74 106 Q86 96 98 106 M122 106 Q134 96 146 106" stroke="#2b1e16" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M106 108 Q110 132 104 138 Q114 142 118 134" stroke="#b98b68" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M76 144 Q110 184 144 144 Q110 156 76 144 Z" fill="#6e1f1c" stroke="#2b1e16" stroke-width="3"/><path d="M84 148 Q110 158 136 148 L132 156 Q110 163 88 156 Z" fill="#fff"/></g></svg>';
+const GUANO_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M48 16C62 14 70 28 64 38C78 40 86 52 78 64C72 74 58 70 54 80C46 88 30 82 28 70C16 68 12 52 22 44C18 32 32 18 48 16Z" fill="#f3f1ea" stroke="#4a473f" stroke-width="3.5" stroke-linejoin="round"/><ellipse cx="46" cy="52" rx="16" ry="12" fill="#6f745c"/><circle cx="78" cy="24" r="6" fill="#f3f1ea" stroke="#4a473f" stroke-width="2.5"/><circle cx="20" cy="80" r="5" fill="#f3f1ea" stroke="#4a473f" stroke-width="2.5"/></svg>';
 
 const cStyle = document.createElement('style');
 cStyle.textContent = `
-.crystal,.tooth,.pack,.roach,.pile,.wpack,.afind{position:absolute;transform:translate(-50%,-50%);padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:6}
+.crystal,.tooth,.pack,.roach,.pile,.wpack,.afind,.guano{position:absolute;transform:translate(-50%,-50%);padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;z-index:6}
 .crystal{animation:cr-float 3s ease-in-out infinite;animation-delay:var(--d,0s)}
 .tooth{animation:th-wobble 2.4s ease-in-out infinite;animation-delay:var(--d,0s)}
-.pack,.pile,.wpack,.afind{z-index:5;transform:translate(-50%,-50%) rotate(var(--a,0rad));filter:drop-shadow(0 3px 6px rgba(0,0,0,.28));transition:transform .18s ease-out,opacity .22s ease-out}
+.pack,.pile,.wpack,.afind,.guano{z-index:5;transform:translate(-50%,-50%) rotate(var(--a,0rad));filter:drop-shadow(0 3px 6px rgba(0,0,0,.28));transition:transform .18s ease-out,opacity .22s ease-out}
 .wpack,.afind{z-index:6}
-.afind.taken{pointer-events:none;transform:translate(-50%,-50%) rotate(var(--a,0rad)) scale(1.4);opacity:0}
+.guano{z-index:8;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}
+.guano.taken,.afind.taken{pointer-events:none;transform:translate(-50%,-50%) rotate(var(--a,0rad)) scale(1.35);opacity:0}
+.pigeon{position:fixed;z-index:68;transform:translate(-50%,-50%);padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 6px 10px rgba(0,0,0,.38))}
+.pigeon.hit{filter:drop-shadow(0 0 14px rgba(255,220,90,.98))}
+.pigeon img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#smoke-veil{position:fixed;inset:0;z-index:48;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(195,190,176,.85),rgba(148,142,128,.96));opacity:0;backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);transition:opacity .35s linear,backdrop-filter .35s linear}
+.air-btn{position:fixed;top:50%;transform:translateY(-50%);z-index:58;padding:10px 12px;border:1.5px solid #2e2923;border-radius:14px;background:rgba(246,240,227,.92);color:#2e2923;font:600 13px/1.15 Onest,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18);touch-action:manipulation;transition:background .15s,color .15s}
+.air-btn.open{background:#2e2923;color:#f6f0e3}
+.air-btn[hidden]{display:none}
+#btn-door{left:10px}
+#btn-win{right:10px}
 .find-tag{position:fixed;z-index:65;transform:translate(-50%,0);max-width:calc(100vw - 24px);padding:4px 10px;border-radius:999px;background:rgba(46,41,35,.9);color:#f6f0e3;font:600 13px/1.25 Onest,system-ui,sans-serif;text-align:center;pointer-events:none;box-shadow:0 3px 10px rgba(0,0,0,.25);transition:opacity .2s ease-out}
 .find-pop{position:fixed;z-index:75;transform:translate(-50%,-50%);max-width:calc(100vw - 24px);padding:6px 14px;border-radius:999px;font:600 15px/1.2 Onest,system-ui,sans-serif;color:#fff;text-align:center;pointer-events:none;animation:find-up 1.5s ease-out forwards}
 .find-pop.plus{background:#2d6a4f}
@@ -315,7 +331,7 @@ cStyle.textContent = `
 .wpack.fly{position:fixed;z-index:70;pointer-events:none;transition:left .65s cubic-bezier(.2,.8,.2,1),top .65s cubic-bezier(.2,.8,.2,1),transform .65s ease-in,opacity .65s ease-in}
 .roach{z-index:7;filter:drop-shadow(0 3px 5px rgba(0,0,0,.35))}
 .roach.hit{filter:drop-shadow(0 0 12px rgba(255,210,90,.95))}
-.crystal img,.crystal svg,.tooth img,.tooth svg,.pack img,.pack svg,.roach img,.roach svg,.pile img,.pile svg,.wpack img,.afind img{display:block;width:100%;height:100%;pointer-events:none}
+.crystal img,.crystal svg,.tooth img,.tooth svg,.pack img,.pack svg,.roach img,.roach svg,.pile img,.pile svg,.wpack img,.afind img,.guano svg{display:block;width:100%;height:100%;pointer-events:none}
 .crystal::after{content:'';position:absolute;left:28%;top:14%;width:34%;height:34%;border-radius:50%;background:radial-gradient(circle,#fff 0,rgba(255,255,255,.85) 20%,rgba(255,255,255,0) 65%);transform:scale(0);opacity:0;pointer-events:none;animation:cr-glint 2.2s ease-in-out infinite;animation-delay:var(--d,0s)}
 .crystal.taken,.tooth.taken{pointer-events:none;animation:cr-take .35s ease-out forwards}
 .pack.taken,.pile.taken{pointer-events:none;transform:translate(-50%,-50%) rotate(var(--a,0rad)) scale(1.45);opacity:0}
@@ -350,9 +366,177 @@ document.head.append(cStyle);
 const cTimer = document.createElement('div');
 cTimer.id = 'crystal-timer'; cTimer.hidden = true;
 document.body.append(cTimer);
+const smokeVeil = document.createElement('div');
+smokeVeil.id = 'smoke-veil';
+document.body.append(smokeVeil);
+const btnDoor = document.createElement('button'), btnWin = document.createElement('button');
+btnDoor.id = 'btn-door'; btnDoor.type = 'button'; btnDoor.className = 'air-btn';
+btnWin.id = 'btn-win'; btnWin.type = 'button'; btnWin.className = 'air-btn';
+document.body.append(btnDoor, btnWin);
 const showTimer = s => { cTimer.hidden = false; cTimer.textContent = s; };
-const locked = () => !!(finale || quest && quest.started || boost || peephole || findScene || toothQuest && toothQuest.started || packBoost || roach); // пока идёт сбор, бонус, сцена или финал, из комнаты не уйти
+const locked = () => !!(finale || quest && quest.started || boost || peephole || findScene || toothQuest && toothQuest.started || packBoost || roach || pigeon); // пока идёт сбор, бонус, сцена, голубь или финал, из комнаты не уйти
 const syncLock = () => nav.classList.toggle('locked', locked());
+
+// Задымление, окно, дверь и голубь с гуано.
+const isIndoor = () => current && current !== 'asphalt';
+function renderSmoke() {
+  const r = isIndoor() ? Math.min(1, smoke / SMOKE_FULL) : 0;
+  smokeVeil.style.opacity = (r * .94).toFixed(3);
+  const blur = (r * 14).toFixed(1);
+  smokeVeil.style.backdropFilter = smokeVeil.style.webkitBackdropFilter = `blur(${blur}px)`;
+}
+function syncAirUI() {
+  const indoor = isIndoor();
+  btnDoor.hidden = btnWin.hidden = !indoor;
+  if (!indoor) return;
+  const ru = I18N.lang === 'ru';
+  btnDoor.textContent = doorOpen ? (ru ? 'Закрыть дверь' : 'Close door') : (ru ? 'Открыть дверь' : 'Open door');
+  btnWin.textContent = winOpen ? (ru ? 'Закрыть окно' : 'Close window') : (ru ? 'Открыть окно' : 'Open window');
+  btnDoor.classList.toggle('open', doorOpen);
+  btnWin.classList.toggle('open', winOpen);
+}
+function addGuano(room) {
+  if (guanoList.length >= GUANO_MAX) return;
+  const len = buttLength() * .72;
+  const spot = findSpot(room, len, null, true);
+  if (!spot) return;
+  const el = document.createElement('button');
+  el.type = 'button'; el.className = 'guano';
+  el.setAttribute('aria-label', I18N.lang === 'ru' ? 'Гуано' : 'Guano');
+  el.style.cssText = `left:${spot.x}px;top:${spot.y}px;width:${len}px;height:${len}px;--a:${rnd(0, Math.PI * 2).toFixed(2)}rad`;
+  el.innerHTML = GUANO_SVG;
+  const g = { room, el, taken: false };
+  const clean = () => {
+    if (g.taken) return;
+    g.taken = true;
+    guanoList = guanoList.filter(x => x !== g);
+    el.classList.add('taken');
+    rustle();
+    setTimeout(() => el.remove(), 260);
+  };
+  el.onpointerdown = e => { if (e.button === 0) { if (isFull() && !drag) tapped = clean; else clean(); } };
+  el.onclick = e => { if (!e.detail) clean(); };
+  room.el.append(el);
+  guanoList.push(g);
+}
+function pigeonEdgePoint() {
+  const m = 90, side = Math.random() * 4 | 0;
+  if (side === 0) return { x: -m, y: rnd(m, innerHeight - m), side };
+  if (side === 1) return { x: innerWidth + m, y: rnd(m, innerHeight - m), side };
+  if (side === 2) return { x: rnd(m, innerWidth - m), y: -m, side };
+  return { x: rnd(m, innerWidth - m), y: innerHeight + m, side };
+}
+function launchPigeonPass(p) {
+  const a = pigeonEdgePoint();
+  let b = pigeonEdgePoint();
+  while (b.side === a.side) b = pigeonEdgePoint();
+  p.x = a.x; p.y = a.y; p.tx = b.x; p.ty = b.y;
+  p.waitUntil = 0;
+}
+function spawnPigeon() {
+  if (pigeon || !winOpen || !isIndoor()) return;
+  const el = document.createElement('button'), img = new Image();
+  el.type = 'button'; el.className = 'pigeon';
+  el.setAttribute('aria-label', I18N.lang === 'ru' ? 'Голубь' : 'Pigeon');
+  const sz = Math.max(76, Math.min(110, Math.min(innerWidth, innerHeight) * .16));
+  el.style.width = el.style.height = sz + 'px';
+  img.alt = ''; img.draggable = false;
+  img.src = '../assets/award-pigeon.webp';
+  el.append(img);
+  const p = { el, hits: 0, speed: Math.max(680, Math.hypot(innerWidth, innerHeight) * .85), last: performance.now(), waitUntil: 0 };
+  launchPigeonPass(p);
+  const hit = () => {
+    if (!pigeon) return;
+    p.hits++;
+    rustle();
+    el.classList.add('hit');
+    setTimeout(() => el.classList.remove('hit'), 150);
+    if (p.hits >= PIGEON_HITS) {
+      el.remove();
+      pigeon = null;
+      pigeonBanishUntil = Date.now() + PIGEON_BANISH_MS;
+      syncLock();
+    }
+  };
+  el.onpointerdown = e => { if (e.button === 0) { e.stopPropagation(); hit(); } };
+  el.onclick = e => { if (!e.detail) hit(); };
+  document.body.append(el);
+  pigeon = p;
+  guanoNextAt = Date.now() + 180;
+  syncLock();
+  requestAnimationFrame(stepPigeon);
+}
+function stepPigeon(ts) {
+  if (!pigeon) return;
+  const p = pigeon, dt = Math.min(.05, (ts - p.last) / 1000), now = Date.now();
+  p.last = ts;
+  if (p.waitUntil) {
+    if (now >= p.waitUntil) launchPigeonPass(p);
+    else { requestAnimationFrame(stepPigeon); return; }
+  }
+  const dx = p.tx - p.x, dy = p.ty - p.y, dist = Math.hypot(dx, dy), step = p.speed * dt;
+  if (dist <= step) {
+    p.waitUntil = now + rnd(260, 620);
+  } else {
+    p.x += dx / dist * step;
+    p.y += dy / dist * step;
+    const flip = dx < 0 ? -1 : 1;
+    p.el.style.left = p.x + 'px';
+    p.el.style.top = p.y + 'px';
+    p.el.style.transform = `translate(-50%,-50%) scaleX(${flip})`;
+  }
+  if (pigeon) requestAnimationFrame(stepPigeon);
+}
+function stopPigeon() {
+  if (pigeon) { pigeon.el.remove(); pigeon = null; }
+  pigeonAt = 0;
+  pigeonBanishUntil = 0;
+  syncLock();
+}
+btnWin.onclick = () => {
+  if (!isIndoor()) return;
+  winOpen = !winOpen;
+  if (winOpen) {
+    pigeonAt = Date.now() + rnd(2000, 5000);
+    pigeonBanishUntil = 0;
+  } else {
+    stopPigeon();
+    if (smoke < 15) smoke = 0;
+    saveSmoke();
+    cTimer.hidden = true;
+  }
+  syncAirUI();
+};
+btnDoor.onclick = () => {
+  if (!isIndoor()) return;
+  doorOpen = !doorOpen;
+  syncAirUI();
+};
+function tickSmokeAndPigeon(now) {
+  if (!isIndoor()) return;
+  if (winOpen && smoke > 0) {
+    const rate = doorOpen ? 16 : 8; // сквозняк с открытой дверью проветривает в 2 раза быстрее
+    smoke = Math.max(0, smoke - rate);
+    renderSmoke();
+  }
+  if (winOpen && !pigeon && pigeonAt && now >= pigeonAt) {
+    pigeonAt = 0;
+    spawnPigeon();
+  }
+  if (pigeonBanishUntil) {
+    const left = pigeonBanishUntil - now;
+    if (left > 0) showTimer('🕊️ ' + (left / 1000).toFixed(1));
+    else {
+      pigeonBanishUntil = 0;
+      cTimer.hidden = true;
+      if (winOpen) spawnPigeon();
+    }
+  }
+  if (winOpen && pigeon && !pigeon.waitUntil && now >= guanoNextAt) {
+    addGuano(ROOMS[current]);
+    guanoNextAt = now + GUANO_RATE;
+  }
+}
 
 // Каждый следующий предмет ставится в то из 150 случайных мест, которое дальше всего от уже стоящих.
 function spreadSpots(room, len, n) {
@@ -935,6 +1119,7 @@ function add(room, force = false) {
   btn.style.setProperty('--f', Math.random() < .5 ? -1 : 1);
   const b = { type, len, el, btn, ...spot };
   const squash = () => {
+    if (guanoList.some(g => g.room === room)) return; // сначала нужно убрать голубиное гуано
     if (!room.butts.includes(b)) return;
     room.butts.splice(room.butts.indexOf(b), 1);
     btn.disabled = true;
@@ -942,6 +1127,7 @@ function add(room, force = false) {
     rustle();
     const prev = count;
     setCount(count + 1);
+    if (isIndoor() && !winOpen) { smoke = Math.min(SMOKE_FULL, smoke + 1); saveSmoke(); renderSmoke(); }
     congratulate(prev);
     checkCrystals();
     checkTeeth();
@@ -1015,6 +1201,7 @@ function translate() {
   if (roomFind && roomFind.tag) roomFind.tag.textContent = roomFind.name[I18N.lang];
   if (warnPack && warnPack.tag) warnPack.tag.textContent = warnPack.name[I18N.lang];
   placeFindTag();
+  syncAirUI();
 }
 
 // Мягкое шуршание бумаги: шум с неровной огибающей и редкими хрусткими зёрнами.
@@ -1098,6 +1285,7 @@ const plan = () => { due = Date.now() + rnd(MIN_WAIT, MAX_WAIT); };
 function tick() {
   if (document.hidden || finale) return;
   const now = Date.now(), left = due - now;
+  tickSmokeAndPigeon(now);
   tickCrystals(now);
   tickTeeth(now);
   tickRoach(now);
@@ -1158,6 +1346,8 @@ function choose(id) {
   while (room.away && room.away.left > 0) { add(room); room.away.left--; } // недобранное ложится сразу при входе
   room.away = null;
   start(room);
+  renderSmoke();
+  syncAirUI();
   checkWarnPacks();
   checkRoomFinds();
 }
@@ -1273,7 +1463,7 @@ for (const type of ['fullscreenchange', 'webkitfullscreenchange']) document.addE
 addEventListener('keydown', e => { if (e.key === 'Escape' && isFull() && !document.fullscreenElement) setFull(false); });
 I18N.onChange(labelFull);
 
-// Тестовый параметр ?test=<id|scene-*|pack-*|19999> для быстрой проверки находок, пачек, сцен и финала на телефоне.
+// Тестовый параметр ?test=<id|scene-*|pack-*|smoke|pigeon|19999> для быстрой проверки на телефоне.
 const testParam = new URLSearchParams(location.search).get('test');
 if (testParam) setTimeout(() => {
   if (testParam === '19999') {
@@ -1282,6 +1472,15 @@ if (testParam) setTimeout(() => {
     congratulate(19998);
     count = saved;
     runFinale(true);
+  } else if (testParam === 'smoke') {
+    smoke = 420;
+    renderSmoke();
+  } else if (testParam === 'pigeon') {
+    smoke = 260;
+    renderSmoke();
+    winOpen = true;
+    syncAirUI();
+    spawnPigeon();
   } else if (testParam.startsWith('scene-')) showFindScene(testParam, 3000, testParam);
   else if (testParam.startsWith('pack-')) spawnWarnPack(ROOMS[current], testParam.slice(5));
   else {
