@@ -3,8 +3,9 @@
 (() => {
   const INDOOR = ['living', 'kitchen', 'bath', 'bedroom'];
   const VISITS = ['prints', 'summons', 'junk']; // дальше будут добавляться ещё (всего 10)
-  const PRINTS_PER_ROOM = 5, SYRINGES = 3, BOTTLES = 3, SUMMONS_COST = 5000;
+  const PRINTS_PER_ROOM = 5, SYRINGES = 3, BOTTLES = 3, SUMMONS_COST = 5000, SUMMONS_MIN = 5000;
   const VISIT_MIN = 2000, VISIT_MAX = 5000;
+  const eligible = id => id !== 'summons' || bestCount >= SUMMONS_MIN; // повестка — только после преодоления 5000
 
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -71,15 +72,14 @@
     savePending();
   }
 
-  // 2. Повестка в военкомат в случайной комнате: лежит до тапа (даже после перезагрузки), тап — минус 5000.
+  // 2. Повестка в военкомат в случайной комнате: лежит до тапа (даже после перезагрузки), тап — минус 5000 (счёт может уйти в минус).
   function mountSummons(s) {
     const room = ROOMS[s.room], len = buttLength();
     const el = put(room, SUMMONS_SVG, len * .8, len, 7, ru() ? 'Повестка в военкомат' : 'Draft notice', s);
     bind(el, () => {
-      const prev = count, next = Math.max(0, count - SUMMONS_COST), actual = next - prev;
-      setCount(next);
-      if (actual) document.dispatchEvent(new CustomEvent('butt', { detail: { room: s.room, n: actual } }));
-      popFind(el, `${ru() ? 'Повестка' : 'Draft notice'} ${actual}`, false);
+      setCount(count - SUMMONS_COST);
+      document.dispatchEvent(new CustomEvent('butt', { detail: { room: s.room, n: -SUMMONS_COST } }));
+      popFind(el, `${ru() ? 'Повестка' : 'Draft notice'} -${SUMMONS_COST}`, false);
       bumpStat('summons');
       summons = null;
       write('summons', null);
@@ -127,7 +127,7 @@
   function tryVisit() {
     if (!doorOpen || !isIndoor()) return;
     if (locked() || blockedNow()) { doorTimer = setTimeout(tryVisit, 1000); return; }
-    const left = VISITS.filter(id => !done.includes(id));
+    const left = VISITS.filter(id => !done.includes(id) && eligible(id));
     if (!left.length) return;
     const id = left[Math.random() * left.length | 0];
     done.push(id);
